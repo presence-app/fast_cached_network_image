@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:hive_ce_flutter/adapters.dart';
 import 'package:uuid/uuid.dart';
 import 'models/fast_cache_progress_data.dart';
 import 'package:dio/dio.dart';
@@ -110,29 +111,29 @@ class FastCachedImage extends StatefulWidget {
   ///the downloaded database instead of the network. This can avoid unnecessary downloads and load images much faster.
   const FastCachedImage(
       {required this.url,
-      this.scale = 1.0,
-      this.errorBuilder,
-      this.semanticLabel,
-      this.loadingBuilder,
-      this.excludeFromSemantics = false,
-      this.disableErrorLogs = false,
-      this.width,
-      this.height,
-      this.color,
-      this.opacity,
-      this.colorBlendMode,
-      this.fit,
-      this.alignment = Alignment.center,
-      this.repeat = ImageRepeat.noRepeat,
-      this.centerSlice,
-      this.matchTextDirection = false,
-      this.gaplessPlayback = false,
-      this.isAntiAlias = false,
-      this.filterQuality = FilterQuality.low,
-      this.fadeInDuration = const Duration(milliseconds: 500),
-      int? cacheWidth,
-      int? cacheHeight,
-      Key? key})
+        this.scale = 1.0,
+        this.errorBuilder,
+        this.semanticLabel,
+        this.loadingBuilder,
+        this.excludeFromSemantics = false,
+        this.disableErrorLogs = false,
+        this.width,
+        this.height,
+        this.color,
+        this.opacity,
+        this.colorBlendMode,
+        this.fit,
+        this.alignment = Alignment.center,
+        this.repeat = ImageRepeat.noRepeat,
+        this.centerSlice,
+        this.matchTextDirection = false,
+        this.gaplessPlayback = false,
+        this.isAntiAlias = false,
+        this.filterQuality = FilterQuality.low,
+        this.fadeInDuration = const Duration(milliseconds: 500),
+        int? cacheWidth,
+        int? cacheHeight,
+        Key? key})
       : super(key: key);
 
   @override
@@ -192,15 +193,15 @@ class _FastCachedImageState extends State<FastCachedImage> with TickerProviderSt
         fit: StackFit.passthrough,
         children: [
           if (_animationController.status != AnimationStatus.completed)
-            // (widget.loadingBuilder != null)
-            // ? widget.loadingBuilder!(context)
-            // :
+          // (widget.loadingBuilder != null)
+          // ? widget.loadingBuilder!(context)
+          // :
             (widget.loadingBuilder != null)
                 ? ValueListenableBuilder(
-                    valueListenable: _progressData.progressPercentage,
-                    builder: (context, p, c) {
-                      return widget.loadingBuilder!(context, _progressData);
-                    })
+                valueListenable: _progressData.progressPercentage,
+                builder: (context, p, c) {
+                  return widget.loadingBuilder!(context, _progressData);
+                })
                 : const SizedBox(),
           if (_imageResponse != null)
             FadeTransition(
@@ -234,21 +235,21 @@ class _FastCachedImageState extends State<FastCachedImage> with TickerProviderSt
                 semanticLabel: widget.semanticLabel,
                 frameBuilder: (widget.loadingBuilder != null)
                     ? (context, a, b, c) {
-                        if (b == null) {
-                          return widget.loadingBuilder!(
-                              context,
-                              FastCachedProgressData(
-                                  progressPercentage: _progressData.progressPercentage,
-                                  totalBytes: _progressData.totalBytes,
-                                  downloadedBytes: _progressData.downloadedBytes,
-                                  isDownloading: false));
-                        }
+                  if (b == null) {
+                    return widget.loadingBuilder!(
+                        context,
+                        FastCachedProgressData(
+                            progressPercentage: _progressData.progressPercentage,
+                            totalBytes: _progressData.totalBytes,
+                            downloadedBytes: _progressData.downloadedBytes,
+                            isDownloading: false));
+                  }
 
-                        if (_animationController.status != AnimationStatus.completed) {
-                          _animationController.forward();
-                        }
-                        return a;
-                      }
+                  if (_animationController.status != AnimationStatus.completed) {
+                    _animationController.forward();
+                  }
+                  return a;
+                }
                     : null,
               ),
             ),
@@ -286,21 +287,21 @@ class _FastCachedImageState extends State<FastCachedImage> with TickerProviderSt
       }
       Response response = await dio.get(url, options: Options(responseType: ResponseType.bytes),
           onReceiveProgress: (int received, int total) {
-        if (received < 0 || total < 0) return;
-        if (widget.loadingBuilder != null) {
-          _progressData.downloadedBytes = received;
-          _progressData.totalBytes = total;
-          double.parse((received / total).toStringAsFixed(2));
-          // _progress.value = tot != null ? _downloaded / _total! : 0;
-          _progressData.progressPercentage.value = double.parse((received / total).toStringAsFixed(2));
-          if (mounted) widget.loadingBuilder!(context, _progressData);
-        }
+            if (received < 0 || total < 0) return;
+            if (widget.loadingBuilder != null) {
+              _progressData.downloadedBytes = received;
+              _progressData.totalBytes = total;
+              double.parse((received / total).toStringAsFixed(2));
+              // _progress.value = tot != null ? _downloaded / _total! : 0;
+              _progressData.progressPercentage.value = double.parse((received / total).toStringAsFixed(2));
+              if (mounted) widget.loadingBuilder!(context, _progressData);
+            }
 
-        chunkEvents.add(ImageChunkEvent(
-          cumulativeBytesLoaded: received,
-          expectedTotalBytes: total,
-        ));
-      });
+            chunkEvents.add(ImageChunkEvent(
+              cumulativeBytesLoaded: received,
+              expectedTotalBytes: total,
+            ));
+          });
 
       final Uint8List bytes = response.data;
 
@@ -509,6 +510,12 @@ class FastCachedImageProvider extends ImageProvider<NetworkImage> implements Net
   @override
   final Map<String, String>? headers;
 
+  // Added for Flutter >= 3.27+: NetworkImage requires this getter on web.
+  @override
+  WebHtmlElementStrategy get webHtmlElementStrategy =>
+      // Not used on mobile targets; implement properly if you need web support.
+  throw UnimplementedError('webHtmlElementStrategy is not implemented for FastCachedImageProvider');
+
   @override
   Future<FastCachedImageProvider> obtainKey(ImageConfiguration configuration) {
     return SynchronousFuture<FastCachedImageProvider>(this);
@@ -516,7 +523,7 @@ class FastCachedImageProvider extends ImageProvider<NetworkImage> implements Net
 
   @override
   ImageStreamCompleter loadImage(NetworkImage key, ImageDecoderCallback decode) {
-      final StreamController<ImageChunkEvent> chunkEvents = StreamController<ImageChunkEvent>();
+    final StreamController<ImageChunkEvent> chunkEvents = StreamController<ImageChunkEvent>();
 
     return MultiFrameImageStreamCompleter(
       codec: _loadAsync(key as FastCachedImageProvider, chunkEvents, decode),
@@ -531,10 +538,10 @@ class FastCachedImageProvider extends ImageProvider<NetworkImage> implements Net
   }
 
   Future<ui.Codec> _loadAsync(
-    FastCachedImageProvider key,
-    StreamController<ImageChunkEvent> chunkEvents,
-    ImageDecoderCallback decode,
-  ) async {
+      FastCachedImageProvider key,
+      StreamController<ImageChunkEvent> chunkEvents,
+      ImageDecoderCallback decode,
+      ) async {
     try {
       assert(key == this);
       Dio dio = Dio();
